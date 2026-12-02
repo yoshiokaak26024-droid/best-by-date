@@ -89,10 +89,12 @@ border-bottom: 1px solid #ddd;  /* 行の下に区切り線 */
   
 .item-name {
 font-weight: bold;
+width: 200px; /* 商品名の横幅を固定 */
 }
 
 .expiration-date {
 color: #555;
+width: 120px;
 }
 
 .warning{
@@ -100,4 +102,20 @@ color: #555;
 }
 .expired{
     background-color: red;
+}
+
+/* スマホ用調整 */
+@media screen and (max-width: 600px) {
+    #itemNameInput {
+        width: 200px;
+    }
+    #expirationDateInput {
+        width: 100px;
+    }
+    .item-name {
+        width: 100px;
+    }
+    .expiration-date {
+        width: 80px;
+    }
 }
