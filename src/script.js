@@ -16,13 +16,7 @@ const onClickAdd = () =>{
      //追加したアイテムを、日付が短い順に並び変える
     items.sort((a, b) => new Date(a.date) - new Date(b.date));
 
-    const renderItem = ()=>{
-    const itemList = document.getElementById("itemList");
-    itemList.innerHTML = ""; // 既存のリストをクリア
-    items.forEach((item)=>{
-        createItem(item.name, item.date, item.id);
-        });
-    };
+    
     renderItem();
     // createItem(inputName, inputDate,itemID)
 
@@ -68,11 +62,17 @@ const createItem = (inputName, inputDate, itemID) =>{
     document.getElementById("itemList").appendChild(li);
 }
 
+// 既存のリストをクリアしてから再描画する関数
+const renderItem = ()=>{
+    const itemList = document.getElementById("itemList");
+    itemList.innerHTML = ""; // 既存のリストをクリア
+    items.forEach((item)=>{
+        createItem(item.name, item.date, item.id);
+        });
+    };
+
 // ページ読み込み時にlocalStorageからデータを取得して表示
 let items = JSON.parse(localStorage.getItem("items")) || [];
-items.forEach((item)=>{
-    createItem(item.name, item.date,item.id);
-});
-
+renderItem();
 
 document.getElementById("addItem").addEventListener("click", onClickAdd);

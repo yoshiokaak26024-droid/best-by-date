@@ -1,0 +1,121 @@
+header{
+    color: white;
+    background-color: rgb(87, 215, 87);
+    padding: 10px;
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
+    font-family: 'Arial', sans-serif;
+    font-style: italic;
+    font-variant: small-caps;
+    font-stretch: condensed;
+    font-size-adjust: 0.5;
+    font-kerning: normal;
+    font-optical-sizing: auto;
+}
+.input-area{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+}
+#itemNameInput{
+    width: 400px;
+    height: 20px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+}
+#expirationDateInput{
+    width: 200px;
+    height: 20px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+}
+.addItem{
+    width: 50px;
+    height: 30px;
+    background-color: #ccc;
+    color: black;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.addItem:hover{
+    background-color: #ccc;
+    color: white;
+    cursor: pointer;
+}
+.deleteItem{
+    width: 50px;
+    height: 30px;
+    background-color: #ccc;
+    color: black;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.deleteItem:hover{
+    background-color: #ccc;
+    color: white;
+    cursor: pointer;
+}
+/* リスト全体の余白と黒丸（・）をリセット */
+.item-list {
+    list-style: none;
+    padding: 0;
+    max-width: 400px; /* 横幅の上限を決めると見やすい */
+    margin: 20px auto; /* 中央寄せ */
+  }
+  
+/* 1行分を Flexbox で横並びにする */
+.item-row {
+display: flex;
+justify-content: space-between; /* 商品名を左、賞味期限を右に配置 */
+align-items: center;            /* 縦方向の中央を揃える */
+padding: 12px 16px;
+border-bottom: 1px solid #ddd;  /* 行の下に区切り線 */
+}
+  
+.item-name {
+font-weight: bold;
+width: 200px; /* 商品名の横幅を固定 */
+}
+
+.expiration-date {
+color: #555;
+width: 120px;
+}
+
+.warning{
+    background-color: yellow;
+}
+.expired{
+    background-color: red;
+}
+
+/* スマホ用調整 */
+@media screen and (max-width: 600px) {
+    #itemNameInput {
+        width: 200px;
+    }
+    #expirationDateInput {
+        width: 100px;
+    }
+    .item-name {
+        width: 100px;
+    }
+    .expiration-date {
+        width: 80px;
+    }
+}
