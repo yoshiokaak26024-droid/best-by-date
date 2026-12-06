@@ -40,8 +40,6 @@ const App = () => {
   //追加したアイテムを、日付が短い順に並び変えた配列
   const sortedItems = [...items].sort((a, b) => new Date(a.expirationDate) - new Date(b.expirationDate));
 
-  // ページ読み込み時にlocalStorageからデータを取得して表示
-
   //itemの状態が変化したときにlocalStorageへデータを書き込む
   useEffect(() => {
     localStorage.setItem("items", JSON.stringify(items));
@@ -55,7 +53,7 @@ const App = () => {
       {/* 入力エリア */}
       <main>
           <InputArea name={inputName} expirationDate={inputDate} onChangeItemName={onChangeItemName} onChangeDate={onChangeDate} onClick={onClickAdd}/>
-          {/* {一覧エリア*/}
+          {/* 一覧エリア*/}
           <ItemList items={sortedItems} onClick={onClickDelete}/>
       </main>
     </>
