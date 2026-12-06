@@ -16,20 +16,37 @@ const App = () => {
       alert("商品名と賞味期限を入力してください。");
       return;
     }
+
     const newItem = {
       name: inputName,
       expirationDate: inputDate,
       id: Date.now()
     };
+
     setItems([...items, newItem]);
+
+
     setInputName('');
     setInputDate('');
-  }
+
+  //    // JSON配列の中身をlocalStorageに保存
+  //   localStorage.setItem("items", JSON.stringify(sortedItems));
+  };
   const onClickDelete = (id) => {
     const updatedItems = items.filter(item => item.id !== id);
     setItems(updatedItems);
+    // 削除したアイテムをlocalStorageからも削除
+    localStorage.setItem("items", JSON.stringify(sortedItems));
   }
+  
+  //追加したアイテムを、日付が短い順に並び変えた配列
+  const sortedItems = [...items].sort((a, b) => new Date(a.expirationDate) - new Date(b.expirationDate));
 
+  // // ページ読み込み時にlocalStorageからデータを取得して表示
+  // let storedItems = localStorage.getItem("items");
+  // if (storedItems) {
+  //   setItems(JSON.parse(storedItems));
+  // }
 
   return(
     <>
@@ -40,7 +57,7 @@ const App = () => {
       <main>
           <InputArea name={inputName} expirationDate={inputDate} onChangeItemName={onChangeItemName} onChangeDate={onChangeDate} onClick={onClickAdd}/>
           {/* {一覧エリア*/}
-          <ItemList items={items} onClick={onClickDelete}/>
+          <ItemList items={sortedItems} onClick={onClickDelete}/>;
       </main>
     </>
   );
