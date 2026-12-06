@@ -1,14 +1,12 @@
-import { useEffect, useState } from 'react'
+import { /*useEffect,*/ useState } from 'react'
 import { InputArea } from './components/InputArea'
 import { ItemList } from './components/ItemList'
+import {getItems,addItem,deleteItem} from './api/itemApi'
 
 
 const App = () => {
     // ページ読み込み時にlocalStorageからデータを取得して表示　無いなら空の配列を返す
-  const [items, setItems] = useState(() => {
-    const savedItems = localStorage.getItem("items");
-    return savedItems ? JSON.parse(savedItems) : [];
-  });
+  const [items, setItems] = useState(getItems);
   const [inputName, setInputName] = useState('');
   const [inputDate, setInputDate] = useState('');
   const onChangeItemName = (e) => setInputName(e.target.value);
@@ -26,24 +24,24 @@ const App = () => {
       id: Date.now()
     };
 
-    setItems([...items, newItem]);
-
+    addItem(newItem);
+    setItems(getItems());
 
     setInputName('');
     setInputDate('');
   };
   const onClickDelete = (id) => {
-    const updatedItems = items.filter(item => item.id !== id);
-    setItems(updatedItems);
+    deleteItem(id);
+    setItems(getItems());
   }
   
   //追加したアイテムを、日付が短い順に並び変えた配列
   const sortedItems = [...items].sort((a, b) => new Date(a.expirationDate) - new Date(b.expirationDate));
 
-  //itemの状態が変化したときにlocalStorageへデータを書き込む
-  useEffect(() => {
-    localStorage.setItem("items", JSON.stringify(items));
-  }, [items]);
+  //itemの状態が変化したときにlocalStorageへデータを書き込む(コメントアウトしているのは、addItemとdeleteItemでlocalStorageに書き込むように変更したため)
+  // useEffect(() => {
+  //   localStorage.setItem("items", JSON.stringify(items));
+  // }, [items]);
 
   return(
     <>
