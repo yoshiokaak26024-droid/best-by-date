@@ -64,6 +64,10 @@
 - **（Web・HTTP の仕組みから整理したい場合）JavaScriptで学ぶWebアプリ開発の必須知識〜Node.js・Web API・Ajax・async/await〜**
   - 非同期処理（`async/await`）や Web API のやり取りに不安がある場合の補助に向いています。
 - **（英語・日本語字幕 OK で網羅的に学ぶ場合）NodeJS – The Complete Guide (MVC, REST APIs, GraphQL, Deno)**（講師：Maximilian Schwarzmüller）
+
+『JavaScriptで学ぶWebアプリ開発の必須知識〜Node.js・Web API・Ajax・async/await〜』
+おすすめの理由: 今回抜けていた async / await・fetch（Web API 通信）・CORS がちょうどまとまって解説されています。
+見る範囲: Node.js の導入部分は飛ばして、「非同期処理（Promise / async・await）」「fetch / Web API（Ajax）」「CORS」 あたりの章だけつまみ食いすれば十分です。
 - **SSO ポータル検索キーワード**: `Node.js Express` / `Express 入門` / `REST API Node`
 
 ---
