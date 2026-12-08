@@ -1,11 +1,12 @@
 import { /*useEffect,*/ useState } from 'react'
 import { InputArea } from './components/InputArea'
 import { ItemList } from './components/ItemList'
-import {getItems,addItem,deleteItem} from './api/itemApi'
+import {getItems,addItem,deleteItem} from '../backend/index'
+
 
 
 const App = () => {
-    // ページ読み込み時にlocalStorageからデータを取得して表示　無いなら空の配列を返す
+    // ページ読み込み時にサーバーからデータを取得して表示　無いなら空の配列を返す
   const [items, setItems] = useState(getItems);
   const [inputName, setInputName] = useState('');
   const [inputDate, setInputDate] = useState('');
