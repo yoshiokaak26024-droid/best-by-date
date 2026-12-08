@@ -1,19 +1,20 @@
-import { /*useEffect,*/ useState } from 'react'
+import { useEffect, useState } from 'react'
 import { InputArea } from './components/InputArea'
 import { ItemList } from './components/ItemList'
-import {getItems,addItem,deleteItem} from '../backend/index'
+import {getItems,addItem,deleteItem} from './api/itemApi.js'
+
 
 
 
 const App = () => {
     // ページ読み込み時にサーバーからデータを取得して表示　無いなら空の配列を返す
-  const [items, setItems] = useState(getItems);
+  const [items, setItems] = useState([]);
   const [inputName, setInputName] = useState('');
   const [inputDate, setInputDate] = useState('');
   const onChangeItemName = (e) => setInputName(e.target.value);
   const onChangeDate = (e) => setInputDate(e.target.value);
 
-  const onClickAdd = () => {
+  const onClickAdd = async() => {
     if (!inputName || !inputDate) {
       alert("商品名と賞味期限を入力してください。");
       return;
@@ -25,15 +26,18 @@ const App = () => {
       id: Date.now()
     };
 
-    addItem(newItem);
-    setItems(getItems());
+    await addItem(newItem);
+    const updated = await getItems();
+    setItems(updated);
+  
 
     setInputName('');
     setInputDate('');
   };
-  const onClickDelete = (id) => {
-    deleteItem(id);
-    setItems(getItems());
+  const onClickDelete = async(id) => {
+    await deleteItem(id);
+    const updated = await getItems();
+    setItems(updated);
   }
   
   //追加したアイテムを、日付が短い順に並び変えた配列
@@ -44,6 +48,14 @@ const App = () => {
   //   localStorage.setItem("items", JSON.stringify(items));
   // }, [items]);
 
+  useEffect(() =>{
+    const fetchItems =async()=>{
+      const data = await getItems();
+      setItems(data);
+    };
+    fetchItems()
+  },[]
+  );
   return(
     <>
       <header>

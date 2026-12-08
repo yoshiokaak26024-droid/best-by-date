@@ -1,18 +1,28 @@
-// localStorage から一覧を取得して返す
-export const getItems = () => {
-  const items = localStorage.getItem("items");
-  return items ? JSON.parse(items) : [];
-};
-
-// localStorage に1件追加して保存
-export const addItem = (item) => {
-  const items = getItems();
-  const newItems = [...items, item];
-  localStorage.setItem("items", JSON.stringify(newItems));
+//APIからデータを取得する関数
+export const getItems = async () =>{
+  const res = await fetch('http://localhost:3000/api/items');
+  const created = await res.json();
+  return created;
 }
-// localStorage から該当IDを消して保存
-export const deleteItem = (id) => {
-  const items = getItems();
-  const newItems = items.filter(item => item.id !== id);
-  localStorage.setItem("items", JSON.stringify(newItems));
+
+//APIにアイテムを追加する関数
+export const addItem = async (item) =>{
+  const res = await fetch('http://localhost:3000/api/items',{
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(item)
+  });
+  const created = await res.json();
+  return created;
+}
+
+//APIからアイテムを削除する関数
+export const deleteItem = async (id) =>{
+  const res = await fetch(`http://localhost:3000/api/items/${id}`,{
+    method: 'DELETE'
+  });
+  const created = await res.json();
+  return created;
 }
