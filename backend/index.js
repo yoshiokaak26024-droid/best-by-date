@@ -1,9 +1,7 @@
 import express from "express";
-import fs from "fs";
 import cors from "cors";
 
 const app = express();
-const dataPath = "./data.json";
 
 const HOST = process.env.HOST || "localhost";
 const PORT = process.env.PORT || 3000;

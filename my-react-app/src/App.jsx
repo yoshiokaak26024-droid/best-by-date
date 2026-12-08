@@ -23,7 +23,6 @@ const App = () => {
     const newItem = {
       name: inputName,
       expirationDate: inputDate,
-      id: Date.now()
     };
 
     await addItem(newItem);
