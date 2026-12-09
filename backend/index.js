@@ -35,7 +35,6 @@ app.delete("/api/items/:id", (req, res) => {
   res.json({ message: "削除しました" });
 });
 
-
 app.listen(port,()=>{
     console.log(items)
 })
