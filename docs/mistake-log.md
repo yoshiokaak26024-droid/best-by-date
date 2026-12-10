@@ -1,0 +1,137 @@
+# ミス・エラー記録ログ
+
+編集作業中に発生したミスやエラーの原因・対処内容を、学習段階ごとに日時と共に記録するファイルです。
+
+<!-- 記録フォーマット例
+### YYYY-MM-DD HH:MM - 概要
+- **対象ファイル**: `path/to/file`
+- **起きたこと**: 
+- **原因**: 
+- **対処・学び**: 
+-->
+
+---
+
+## 第0段階：JavaScript → React
+
+### 2026-12-06 01:19 - JSX内のタグ閉じ忘れとHTMLコメント残存による空タグエラー（修正済み）
+- **対象ファイル**: `my-react-app/src/App.jsx`
+- **起きたこと**: 空タグ（Reactフラグメント `<>...</>`）の箇所に構文エラーが表示された。
+- **原因**: `<input>` タグに自己終了の `/` が抜けていたことと、JSX内にHTMLのコメント記法 `<!--` が残っており `<` がタグの開始と誤認され、タグの対応関係が崩れていたため。
+- **対処・学び**: `<input ... />` と末尾に `/` を付けて閉じ、JSX内のコメントは `{/* ... */}` で囲むよう修正済み。空タグにエラーが出たときは内側のタグ閉じ忘れや構文ミスを疑う。
+
+### 2026-12-06 01:31 - `index.html` の `type="module"` 抜けによる読み込みエラー（修正済み）
+- **対象ファイル**: `my-react-app/index.html`
+- **起きたこと**: ブラウザで開いても何も表示されず、`Uncaught SyntaxError: Cannot use import statement outside a module` が発生した。
+- **原因**: `main.jsx` 内で `import` 文を使っているのに、`<script src="src/main.jsx">` に `type="module"` を付けていなかったため（加えて、Vite開発サーバー経由で開く必要や `git clone` 後の `npm install` も必要だった）。
+- **対処・学び**: `<script type="module" src="src/main.jsx"></script>` に修正し、`npm install` → `npm run dev` で開発サーバーから表示するよう修正済み。
+
+### 2026-12-06 23:58 - `items` の初期値への空要素混入と、`map` 内での固定 `id` 重複（修正済み）
+- **対象ファイル**: `my-react-app/src/App.jsx`
+- **起きたこと**: 何も追加していない初期状態で空の行が1件表示された。また、アイテムを複数追加すると削除ボタンに同じ `id="deleteItem"` が重複生成される状態になっていた。
+- **原因**: `useState([{ name: '', expirationDate: '', id: 0 }])` と初期配列に空のダミー要素を入れていたこと、および `items.map(...)` の中でページ内一意であるべき `id` を固定値で付けていたこと。
+- **対処・学び**: 初期値を空配列 `useState([])` に変更し、繰り返し要素の削除ボタンからは `id` を外して `className="deleteItem"` のみを使うよう修正済み。
+
+### 2026-12-07 01:07 - `ItemList` コンポーネント化時の命名・props受け渡し・配列参照ミス（修正済み）
+- **対象ファイル**: `my-react-app/src/App.jsx`, `my-react-app/src/components/ItemList.jsx`
+- **起きたこと**: 一覧エリアをコンポーネント化した際、日付などのデータが読み取れず表示・削除が動作しなくなった。
+- **原因**:
+  - コンポーネント名が小文字始まりの `itemList` になっていた（Reactでは大文字始まりが必須）。
+  - 渡す側が `item={items}`、受け取る側が `items` と props 名が食い違っていた。
+  - 配列である `items` に対して `items.id` / `items.name` / `items.Date` を直接参照して渡していた（配列自体にはそのプロパティがなく `undefined` になる）。
+  - 日付のプロパティ名・変数名に組み込みオブジェクトと衝突する大文字の `Date` を使っていた。
+- **対処・学び**: コンポーネント名を `ItemList` にし、親からは配列 `items` と削除関数のみを渡して `ItemList` 側の `map` 内で `item.id` / `item.name` / `item.expirationDate` を参照するよう修正済み。
+
+### 2026-12-07 01:28 - `InputArea` の引数 `({props})` 記述ミスと `ItemList` の export 名不一致（修正済み）
+- **対象ファイル**: `my-react-app/src/components/InputArea.jsx`, `my-react-app/src/components/ItemList.jsx`
+- **起きたこと**: コンポーネント化後の修正でも画面表示・削除が動作しなかった。
+- **原因**:
+  - `InputArea` の引数を `(props)` ではなく `({props})` と波括弧で囲んでしまい、`props.props`（`undefined`）を取り出そうとして分割代入エラーになっていた。
+  - `ItemList.jsx` の export 名が小文字の `itemList` のまま残っており、`App.jsx` の `import { ItemList }` と一致していなかった。
+  - 削除ボタンが `onClick={onClick}` のままで、`item.id` ではなくクリックイベントが渡っていた。
+- **対処・学び**: 引数を `(props)`、export 名を `ItemList` に修正済み。
+
+### 2026-12-07 01:35 - 削除ボタンの `onClick` に即時実行を書いて描画中 state 更新エラーが発生（修正済み）
+- **対象ファイル**: `my-react-app/src/components/ItemList.jsx`
+- **起きたこと**: `Cannot update a component (App) while rendering a different component (ItemList)` エラーが発生した。
+- **原因**: `onClick={onClick(item.id)}` と `()` を付けて直接書いたため、クリック時ではなくコンポーネントの描画時に即座に実行されて `setItems` が走ってしまったため。
+- **対処・学び**: `onClick={() => onClick(item.id)}` とアロー関数で包み、クリックされたタイミングで `item.id` を渡して実行されるよう修正済み。
+
+### 2026-12-07 01:41 - コンポーネント化時の追加ボタン属性（`id` → `className`）とCSSのズレ（修正済み）
+- **対象ファイル**: `my-react-app/src/components/InputArea.jsx`, `my-react-app/src/index.css`
+- **起きたこと**: コンポーネント化後に追加ボタンのスタイルが外れてしまった。
+- **原因**: 追加ボタンを `id="addItem"` から `className="addItem"` に変更した一方、CSS側が `#addItem` のままになっていたため。
+- **対処・学び**: CSS側のセレクタも `.addItem` に揃えて修正済み。
+
+### 2026-12-07 03:38 - コンポーネント直下での `setItems` 呼び出しによる無限ループ（修正済み）
+- **対象ファイル**: `my-react-app/src/App.jsx`
+- **起きたこと**: `localStorage` からの初期読み込みを実装したところ、アプリが動かなくなった。
+- **原因**: コンポーネント関数の直下で無条件に `setItems(JSON.parse(storedItems))` を呼んでしまい、再レンダリングと `setItems` の無限ループが発生したため。
+- **対処・学び**: コンポーネント直下での `setState` 呼び出しをやめ、`useState` に初期値を返す関数を渡す遅延初期化を使う方針へ修正済み。
+
+### 2026-12-07 04:09 - `localStorage` 読み込み時の `useEffect` と `useState` の書き間違い（修正済み）
+- **対象ファイル**: `my-react-app/src/App.jsx`
+- **起きたこと**: `useEffect` での自動保存を導入する際、読み込み側の記述に誤りがあった。
+- **原因**: `useEffect` のつもりで `useState(() => { ... setItems(...); }, [])` と記述していた（また、仮に `useEffect(..., [])` にしても初期値 `[]` を保存用 `useEffect` が初回に上書きしてしまう罠がある）。
+- **対処・学び**: 読み込みは `items` 自体の `useState(() => { ... })` で初回に初期化し、保存だけを `useEffect(..., [items])` で行う形に修正済み。
+
+### 2026-12-07 04:15 - `useState` 遅延初期化時の二重ネストと旧コードの消し忘れ（修正済み）
+- **対象ファイル**: `my-react-app/src/App.jsx`
+- **起きたこと**: 遅延初期化へ書き直した際に、`items` に正しい配列が入らない状態になった。
+- **原因**: `useState(useState(() => { ... }))` と `useState` を二重にネストしてしまい、さらに下部に旧読み込み処理の `useState(..., [])` も残っていたため。
+- **対処・学び**: `useState` を1重に直し、重複していた旧コードを削除して修正済み。
+
+### 2026-12-07 05:27 - `itemApi.js` 切り出し時の `useState(getItems())` 即時実行（修正済み）
+- **対象ファイル**: `my-react-app/src/App.jsx`
+- **起きたこと**: 動作はするものの、再レンダリングのたびに不要な `getItems()` が毎回実行される状態になっていた。
+- **原因**: `useState(getItems)` ではなく `useState(getItems())` と `()` を付けて呼び出した結果を渡していたため。
+- **対処・学び**: 初回レンダリング時のみ実行させたい場合は `()` を付けず関数そのもの（`useState(getItems)`）を渡す形に修正済み。
+
+## 第1段階：Node.js + Express でバックエンド（API）を作成する
+
+### 2026-12-08 23:10 - CORS未設定による通信ブロック（修正済み）
+- **対象ファイル**: `backend/index.js`
+- **起きたこと**: React（`localhost:5173`）から Express（`localhost:3000`）への `fetch` がブラウザによりブロックされた。
+- **原因**: ポート番号が異なるオリジン間通信に対する CORS 許可設定（`app.use(cors())`）が無かったため。
+- **対処・学び**: `cors` を導入し、`index.js` に `app.use(cors())` を追加して修正済み。
+
+### 2026-12-08 23:10 - API化に伴う `App.jsx` の非同期処理（`async/await`・`useEffect`）未対応（修正済み）
+- **対象ファイル**: `my-react-app/src/App.jsx`
+- **起きたこと**: `itemApi.js` を `fetch` を使った `async` 関数へ切り替えた際、画面でエラーが発生して動作しなくなった。
+- **原因**: `useState(getItems)` や `addItem(newItem); setItems(getItems());` のように非同期関数を `localStorage` 時代と同じ同期処理のまま呼び出し、`items` に配列ではなく `Promise` が入っていたため。
+- **対処・学び**: `onClickAdd` / `onClickDelete` を `async / await` で完了を待ってから `setItems` する形へ変更し、初回取得は `useEffect` で行うよう修正済み。
+
+### 2026-12-08 23:10 - 削除APIでの `req.params.id` と `item.id` の型不一致（修正済み）
+- **対象ファイル**: `backend/index.js`
+- **起きたこと**: `DELETE /api/items/:id` を実行しても配列から該当アイテムが削除されない状態になっていた。
+- **原因**: 保存時の `id` は `Date.now()` の数値（`number`）である一方、URL パラメータから取得する `req.params.id` は文字列（`string`）のため、`item.id !== id` の厳密比較が常に不一致になっていたため。
+- **対処・学び**: `const id = Number(req.params.id);` と数値に変換してから比較するよう修正済み。
+
+### 2026-12-09 00:20 - `cors` パッケージ未インストールおよび `useState()`・`useEffect` の記述ミス（修正済み）
+- **対象ファイル**: `backend/package.json`, `my-react-app/src/App.jsx`
+- **起きたこと**: バックエンド起動時およびフロント画面表示時に動作しない状態が続いていた。
+- **原因**:
+  - `backend/index.js` に `import cors from "cors"` を追記したものの、`backend/` 配下で `npm install cors` を実行しておらず `package.json` に未導入だった。
+  - `useState()` の初期値を空（`undefined`）にしてしまい、`[...items]` で配列展開エラーになった。
+  - `useEffect(async () => { await getItems(); setItems(getItems()); }, [items])` と記述したため、① `useEffect` への直接 `async` 指定、② `setItems(getItems())` の `await` 抜け（`Promise` 渡し）、③ 依存配列 `[items]` による無限ループが発生する状態になっていた。
+- **対処・学び**: `backend/` で `npm install cors` を実行し、初期値を `useState([])` に変更、`useEffect` 内に `async` 関数を定義して依存配列 `[]` で実行するよう修正済み。
+
+### 2026-12-09 01:03 - `.gitignore` 未作成による `backend/node_modules/` のGitコミット（修正済み）
+- **対象ファイル**: `.gitignore`, `backend/node_modules/`
+- **起きたこと**: `backend/node_modules/` 配下（570ファイル以上）が Git の追跡対象に含まれてコミットされていた。
+- **原因**: Vite と異なり `npm install express` では `.gitignore` が自動生成されず、リポジトリルートにも `backend/` にも `.gitignore` が無い状態でコミットしたため。
+- **対処・学び**: `.gitignore` で `node_modules/`（および今後の `.env` 等）を除外対象に設定し、`git rm -r --cached` で追跡から外すよう修正済み。
+
+### 2026-12-09 01:56 - React 側への不要な `id: Date.now()` 残存によるID採番の重複（修正済み）
+- **対象ファイル**: `my-react-app/src/App.jsx`
+- **起きたこと**: サーバー側（`backend/index.js`）で `id: Date.now()` を発行しているにもかかわらず、フロント側からも `newItem` に `id: Date.now()` を含めて送信していた。
+- **原因**: `localStorage` 時代の実装の名残が残っていたため。
+- **対処・学び**: ID の採番はサーバー側（将来は DB）の責務として一元化し、フロント側の `newItem` から `id` を削除して修正済み。
+
+## 第2段階：SQL・データベースの基礎を学習する
+
+## 第3段階：DB連携・ログイン認証・セキュリティを学ぶ
+
+## 第4段階：デプロイして公開する（Cloudflare Pages 活用）
+
+## 第5段階（発展）：TypeScript で書き直す
