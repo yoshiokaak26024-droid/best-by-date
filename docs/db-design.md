@@ -1,12 +1,12 @@
 ```mermaid
 erDiagram
-    USERS || --o{ITEMS : "所有"
-    USERS{
+    users || --o{items : "所有"
+    users{
         int user_id PK
         varchar email UK
         varchar password_hash
     }
-    ITEMS{
+    items{
         int item_id PK
         varchar item_name
         date expiration_date

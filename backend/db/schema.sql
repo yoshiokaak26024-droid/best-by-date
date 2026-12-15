@@ -1,4 +1,4 @@
-CREATE TABLE USERS(
+CREATE TABLE users(
     user_id BIGINT NOT NULL,
     email VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
@@ -6,7 +6,7 @@ CREATE TABLE USERS(
     UNIQUE (email)
 );
 
-CREATE TABLE ITEMS(
+CREATE TABLE items(
     item_id BIGINT NOT NULL,
     item_name VARCHAR(255) NOT NULL,
     expiration_date DATE,
