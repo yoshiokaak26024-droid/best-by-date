@@ -1,6 +1,6 @@
 ```mermaid
 erDiagram
-    users || --o{items : "所有"
+    users ||--o{items : "所有"
     users{
         int user_id PK
         varchar email UK

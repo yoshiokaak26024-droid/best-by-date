@@ -187,6 +187,16 @@
 - **原因**: JavaScript や Mermaid 記法の感覚で `{ }` を使ってしまったため。
 - **対処・学び**: SQL の `CREATE TABLE` は丸括弧 `( ... );` で囲み、文末に `;` を付ける。自動採番したい主キーには `AUTO_INCREMENT`、必須の外部キーには `NOT NULL` を付ける。
 
+### 2026-12-16 11:24 - `schema.sql` の外部キー型不一致・テーブル名大文字不一致および ER 図の Mermaid 記法ミス
+- **対象ファイル**: `backend/db/schema.sql`, `docs/db-design.md`
+- **起きたこと**: 第2段階クリア確認のチェック時に、`schema.sql` をそのまま MySQL（Linux/WSL）で実行するとエラーになる箇所と、Mermaid ER 図の記法ミスが見つかった。
+- **原因**:
+  - `users.user_id` が `BIGINT` なのに対し、参照側の `items.user_id` が `INT` になっており、外部キーの型が不一致だった。
+  - テーブル定義は小文字の `users` なのに、外部キー参照先が大文字の `REFERENCES USERS(user_id)` になっていた（Linux 環境の MySQL では大文字・小文字が区別されエラーになる）。
+  - 主キーへの自動採番（`AUTO_INCREMENT`）および `items.user_id` への `NOT NULL` が未指定だった。
+  - `docs/db-design.md` の Mermaid リレーション記法が `users || --o{items : "所有"` となっており、記号途中のスペース混入および `{` 後のスペース抜けがあった。
+- **対処・学び**: 外部キーは親の主キーとデータ型を完全一致させ、テーブル名も小文字で統一する。Mermaid のリレーションは `users ||--o{ items : "所有"` のように記号を繋げて前後にスペースを入れる。
+
 ## 第3段階：DB連携・ログイン認証・セキュリティを学ぶ
 
 ## 第4段階：デプロイして公開する（Cloudflare Pages 活用）

@@ -1,5 +1,5 @@
 CREATE TABLE users(
-    user_id BIGINT NOT NULL,
+    user_id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY,
     email VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     PRIMARY KEY (user_id),
@@ -7,10 +7,10 @@ CREATE TABLE users(
 );
 
 CREATE TABLE items(
-    item_id BIGINT NOT NULL,
+    item_id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY,
     item_name VARCHAR(255) NOT NULL,
-    expiration_date DATE,
-    user_id INT,
+    expiration_date DATE NOT NULL,
+    user_id INTEGER NOT NULL,
     PRIMARY KEY (item_id),
-    FOREIGN KEY (user_id) REFERENCES USERS(user_id)
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
