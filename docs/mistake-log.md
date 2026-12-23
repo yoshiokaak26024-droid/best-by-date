@@ -199,6 +199,54 @@
 
 ## 第3段階：DB連携・ログイン認証・セキュリティを学ぶ
 
+### 2026-12-22 13:39 - `backend/node_modules/` 未導入による `ERR_MODULE_NOT_FOUND`
+- **対象ファイル**: `backend/index.js`, `backend/package.json`
+- **起きたこと**: `backend/` で `node index.js` を実行したところ、`Cannot find package 'express'` エラーが発生した。
+- **原因**: `node_modules/` は `.gitignore` で除外されているため、Git で同期した環境で `backend/` 配下のパッケージ（`express` や `cors`）がまだインストールされていなかったため。
+- **対処・学び**: 新しいPCや `git clone` 直後の環境では、`backend/` フォルダ内で `npm install` を実行してから `node index.js` を起動する。
+
+### 2026-12-23 11:56 - DB接続設定の環境変数不一致・`Router` 未登録・`DELETE` パス抜け・SQLカラム名不一致
+- **対象ファイル**: `backend/db/connection.js`, `backend/.env`, `backend/index.js`
+- **起きたこと**: Express と PostgreSQL の連携を実装したが、API が正常に動作しなかった。
+- **原因**:
+  - `connection.js` が `process.env.DATABASE_URL` を参照している一方、`.env` には `DB_HOST` / `DB_PORT` 等が書かれており環境変数名が不一致だった（また `.env` の `DB_PASSWORD=` の後ろに不要な半角スペースが入っていた）。
+  - `index.js` で `itemRouter` を定義したものの、`app.use(itemRouter)` で Express アプリに登録していなかった。
+  - 削除ルートのパスが `"api/items"` になっており、先頭の `/` とパラメータ `/:id` が抜けていた。
+  - SQL 内で `schema.sql` の定義（`item_id`, `item_name`, 必須の外部キー `user_id`）と異なるカラム名（`id`, `name`）を指定しており、`INSERT` 時に `user_id` も不足していた。
+- **対処・学び**: `.env` と `connection.js` の参照方式を統一し、`=` の前後にスペースを入れない。`Router` を使う場合は `app.use(itemRouter)` で登録する。SQL のカラム名・必須制約は `schema.sql` の定義と一致させる。
+
+### 2026-12-23 12:11 - `INSERT` 文のカラム指定構文ミス・`user_id` 型不一致・`DELETE` の `id` 残存とフロント側プロパティ名ズレ
+- **対象ファイル**: `backend/index.js`
+- **起きたこと**: DB 接続設定とルーティング修正後のチェックで、`INSERT`・`DELETE` の SQL ミスとフロント表示用のプロパティ名不一致が見つかった。
+- **原因**:
+  - `INSERT INTO items (user_id="test", item_name, expiration_date) VALUES ($1, $2)` とカラム一覧の中に代入文を書いてしまい、さらに `INTEGER` 型の外部キー `user_id` に文字列 `"test"` を指定していた。
+  - `DELETE FROM ITEMS WHERE id=$1` に `item_id` ではなく `id` が残っていた。
+  - DB のカラム名（`item_id`, `item_name`, `expiration_date`）と、React 側が期待するプロパティ名（`id`, `name`, `expirationDate`）が一致していなかった。
+- **対処・学び**: `INSERT` のカッコ内にはカラム名のみを並べ、値は `VALUES ($1, $2, $3)` と配列で渡す（`user_id` は `users` テーブルに存在する数値 ID）。`DELETE` は `item_id` を使い、`SELECT` で `AS` を付けてフロント側のプロパティ名に揃える。
+
+### 2026-12-23 12:27 - `INSERT` 文のプレースホルダ `$3` 抜けおよび `DATE` 型の返却形式ズレ
+- **対象ファイル**: `backend/index.js`
+- **起きたこと**: 仮ユーザー作成後もアイテムの追加が正常に動作しなかった。
+- **原因**:
+  - `INSERT INTO items (user_id, item_name, expiration_date) VALUES ($1, $2)` となっており、3 つ目のカラムに対する `$3` が抜けていた（カラム 3 つ・配列 3 要素に対して `VALUES` が 2 つで SQL エラー）。
+  - `GET /api/items` で `expiration_date` をそのまま取得していたため、`pg` が `Date` オブジェクト（JSON 化時に UTC タイムスタンプ文字列）として返し、React 側（`YYYY-MM-DD` 前提）の表示・日数計算と合わなくなる状態だった。
+- **対処・学び**: カラム数・`VALUES` のプレースホルダ数・配列の要素数は必ず一致させる（`VALUES ($1, $2, $3)`）。PostgreSQL の `DATE` 型を `"YYYY-MM-DD"` のまま返したい場合は `TO_CHAR(expiration_date, 'YYYY-MM-DD')` を使う。
+
+### 2026-12-23 13:52 - バリデーション・404判定の `catch` 内配置ミスとエラーハンドラの `app.use` 忘れ
+- **対象ファイル**: `backend/index.js`
+- **起きたこと**: 入力チェック・存在チェック・共通エラーハンドラの追加後にチェックしたところ、意図通りに動作しない箇所が 3 点見つかった。
+- **原因**:
+  - `POST` の `if (!name || !expirationDate)` と `DELETE` の `if (!Number.isInteger(id))` を `catch` ブロック内に書いてしまい、DB 実行前に弾けなくなっていた（特に空文字 `""` は PostgreSQL の `NOT NULL` エラーにならずそのまま登録されてしまう）。
+  - `DELETE` の `if (result.rows.length === 0)` も `catch` 内に書いていた（0 件削除は SQL エラーにならず `catch` に入らない上、`try` 内の `const result` はスコープ外で参照不可）。
+  - 末尾の `(err, req, res, next) => { ... }` が `app.use(...)` でラップされておらず、Express に登録されていなかった。
+- **対処・学び**: 入力チェックは `try`（DB 処理）の前に書き、0 件時の 404 チェックは `try` 内で `res.status(200)` の直前に書く。Express の共通エラーハンドラは必ず `app.use((err, req, res, next) => { ... })` で登録する。
+
+### 2026-12-23 13:59 - `POST` の入力チェック内の `return;` 抜けによる後続処理の実行
+- **対象ファイル**: `backend/index.js`
+- **起きたこと**: 入力チェックを `try` の前に移動した後の確認で、`POST /api/items` の `if (!name || !expirationDate)` 内に `return;` が抜けていた。
+- **原因**: `res.status(400).json(...)` だけでは関数が終了せず、そのまま下の `try` ブロック（`INSERT` 処理と `res.status(201)`）まで続けて実行されてしまうため。
+- **対処・学び**: エラーレスポンスを返して処理を打ち切るときは、必ず `return;`（または `return res.status(400).json(...)`）で関数を抜ける。
+
 ## 第4段階：デプロイして公開する（Cloudflare Pages 活用）
 
 ## 第5段階（発展）：TypeScript で書き直す
