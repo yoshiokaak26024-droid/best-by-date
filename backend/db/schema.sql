@@ -1,6 +1,7 @@
 CREATE TABLE users(
     user_id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY,
-    email VARCHAR(255) NOT NULL,
+    user_name VARCHAR(255) NOT NULL UNIQUE,
+    email VARCHAR(255) UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     PRIMARY KEY (user_id),
     UNIQUE (email)
