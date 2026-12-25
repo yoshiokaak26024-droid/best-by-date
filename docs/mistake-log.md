@@ -247,6 +247,40 @@
 - **原因**: `res.status(400).json(...)` だけでは関数が終了せず、そのまま下の `try` ブロック（`INSERT` 処理と `res.status(201)`）まで続けて実行されてしまうため。
 - **対処・学び**: エラーレスポンスを返して処理を打ち切るときは、必ず `return;`（または `return res.status(400).json(...)`）で関数を抜ける。
 
+### 2026-12-25 12:42 - `.env` への `JWT_SECRET` 設定漏れによるログイン API の 500 エラー
+- **対象ファイル**: `backend/.env`, `backend/routes/auth.js`
+- **起きたこと**: 新規登録（`/api/auth/register`）は成功したものの、ログイン（`/api/auth/login`）を `curl` で実行すると失敗（500 エラー）になった。
+- **原因**: `auth.js` 内で `jwt.sign({ user_id: user.user_id }, process.env.JWT_SECRET, ...)` を実行しているが、`.env` に `JWT_SECRET` が定義されておらず `undefined` になっていたため。
+- **対処・学び**: 新しく `process.env.XXX` をコードで使ったときは、必ず `.env` にもその環境変数を追加してサーバーを再起動する。また、共通エラーハンドラに `console.error(err);` を入れておくと 500 エラー時の原因をターミナルで即確認できる。
+
+### 2026-12-25 14:50 - `cookie-parser` の名前付きインポートによる CommonJS エラー
+- **対象ファイル**: `backend/index.js`
+- **起きたこと**: サーバー起動時に「`cookie-parser` は CommonJS モジュールです」という趣旨の `SyntaxError` が発生した。
+- **原因**: `import { cookieParser } from "cookie-parser";` と波括弧 `{}`（名前付きインポート）で読み込んでいたため。CommonJS パッケージのデフォルトエクスポートは `{}` なしで読み込む必要がある。
+- **対処・学び**: `express` や `cors` と同様に、波括弧なしのデフォルトインポート `import cookieParser from "cookie-parser";` で読み込む。
+
+### 2026-12-25 15:01 - `app.use(cookieParser())` の登録順ミスによる `req.cookies` 未取得（401 エラー）
+- **対象ファイル**: `backend/index.js`
+- **起きたこと**: ログイン後の Cookie 付きで `GET /api/auth/me` を実行しても、`401 ログインしてください` が返ってしまった。
+- **原因**: `app.use(cookieParser())` を `app.use(authRouter)` や `app.use(itemRouter)` より下に書いていたため、`requireAuth` 実行時点で Cookie がパースされておらず `req.cookies` が `undefined` になっていた。
+- **対処・学び**: Express のミドルウェアは上から順に実行されるため、`express.json()`・`cors()`・`cookieParser()` といった前処理ミドルウェアは必ず各ルーター（`authRouter` / `itemRouter`）より前に登録する。
+
+### 2026-12-25 15:03 - `cookie-parser` のリポジトリ直下誤インストールと `/api/auth/register` の `return` 抜け
+- **対象ファイル**: `package.json`（リポジトリ直下）, `backend/package.json`, `backend/routes/auth.js`
+- **起きたこと**: 認証 API（`register` / `login` / `me` / `logout`）の動作確認後のチェックで、依存パッケージの配置ミスとバリデーション後の `return` 抜けが見つかった。
+- **原因**:
+  - `backend/` ではなくリポジトリ直下（`best-by date/`）で `npm install cookie-parser` を実行したため、`backend/package.json` に `cookie-parser` が登録されず、リポジトリ直下に不要な `package.json`・`package-lock.json`・`node_modules/` が生成されていた（別 PC やデプロイ時にエラーになる＋直下の `node_modules/` を誤コミットする危険あり）。
+  - `backend/routes/auth.js` の `/api/auth/register` で、2 つの入力チェック（`if (!cleanName)` と `if (password ...)`）に `return` が抜けており、400 を返したあとも後続の `bcrypt.hash`・`INSERT` 処理へ進んでしまう状態だった。
+- **対処・学び**: `npm install` は必ず対象のディレクトリ（`backend/` または `my-react-app/`）に移動してから実行する。バリデーションで 400 エラーを返す際は必ず `return res.status(400).json(...)` で処理を打ち切る。
+
+### 2026-12-25 15:20 - `cookie-parser` のハイフン抜け誤インストールと `/api/auth/me` の `result` 宣言前参照
+- **対象ファイル**: `backend/package.json`, `backend/routes/auth.js`
+- **起きたこと**: 修正後の再チェックで、パッケージ名の打ち間違いと変数の参照順ミスが見つかった。
+- **原因**:
+  - `backend/` で `cookie-parser`（ハイフンあり）ではなく `cookieparser`（ハイフンなしの別パッケージ）をインストールしていた。
+  - `GET /api/auth/me` で `const result = await pool.query(...)` より上の行に `if (result.rows.length === 0)` を書いており、実行時に `ReferenceError`（500 エラー）になる状態だった。
+- **対処・学び**: パッケージ名はハイフンの有無まで正確に確認してインストールする（不要なパッケージは `npm uninstall` で外す）。クエリ結果のチェックは必ず `const result = await pool.query(...)` の後ろに書く。
+
 ## 第4段階：デプロイして公開する（Cloudflare Pages 活用）
 
 ## 第5段階（発展）：TypeScript で書き直す
