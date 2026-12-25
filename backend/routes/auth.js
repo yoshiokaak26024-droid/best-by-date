@@ -48,6 +48,9 @@ authRouter.post("/api/auth/register", async (req, res, next)=> {
 authRouter.post("/api/auth/login", async(req, res, next)=>{
     const{user_name, password} = req.body;
     try{
+        if(typeof user_name !== "string" || typeof password !== "string"){
+            return res.status(400).json({error: "ユーザー名またはパスワードを入力してください"});
+        }
         const result = await pool.query(
             "SELECT user_id, user_name, password_hash FROM users WHERE user_name = $1",
             [user_name]
@@ -89,6 +92,7 @@ authRouter.get("/api/auth/me", requireAuth, async(req, res, next)=>{
 
 //ログアウト
 authRouter.post("/api/auth/logout", (req, res)=>{
-    res.clearCookie("token", COOKIE_OPTIONS);
+    const { maxAge, ...clearCookieOptions } = COOKIE_OPTIONS;
+    res.clearCookie("token", clearCookieOptions);
     res.json({message: "ログアウトしました"});
 });
