@@ -281,6 +281,37 @@
   - `GET /api/auth/me` で `const result = await pool.query(...)` より上の行に `if (result.rows.length === 0)` を書いており、実行時に `ReferenceError`（500 エラー）になる状態だった。
 - **対処・学び**: パッケージ名はハイフンの有無まで正確に確認してインストールする（不要なパッケージは `npm uninstall` で外す）。クエリ結果のチェックは必ず `const result = await pool.query(...)` の後ろに書く。
 
+### 2026-12-25 22:04 - `psql -f` 実行時のカレントディレクトリと相対パスの不一致による `No such file or directory`
+- **対象ファイル**: `backend/db/schema.sql`（コマンド実行時のパス指定）
+- **起きたこと**: PostgreSQL のテーブル作成コマンド `psql ... -f backend/db/schema.sql` を実行したところ、`No such file or directory` エラーになった。
+- **原因**:
+  - 1回目はホームディレクトリ（`~`）にいる状態で相対パス `backend/db/schema.sql` を指定していたため。
+  - 2回目は `backend/` の中に移動したあとも `backend/db/schema.sql` を指定してしまい、`backend/backend/db/schema.sql` を探しに行っていたため。
+- **対処・学び**: 相対パスは「今いるディレクトリ（プロンプトに表示される現在地）」を基準に解決される。`backend/` の中にいるときは `-f db/schema.sql`、プロジェクト直下（`best-by-date/`）にいるときは `-f backend/db/schema.sql` を指定する。
+
+### 2026-12-25 22:49 - `backend/.env` の `DB_URL` への不要な `"` 混入とパスワードの大文字・小文字不一致
+- **対象ファイル**: `backend/.env`, `backend/.env.exaple`
+- **起きたこと**: バックエンドの DB 接続テスト時に `password authentication failed for user "dev"`（エラーコード `28P01`）が発生した。
+- **原因**:
+  - `backend/.env.exaple` の `DB_URL` に不要な `"` が混ざっており、それをコピーした `backend/.env` の `DB_URL` にも `"` が残っていた。
+  - `DB_URL` 内のパスワードの先頭文字が、PostgreSQL に設定したパスワード（`DB_PASSWORD`）と大文字・小文字で一致していなかった。
+- **対処・学び**: `DB_URL` は `postgresql://ユーザー名:パスワード@ホスト:ポート/DB名` の形式で余計な引用符を入れず、PostgreSQL 側で設定したパスワードと大文字・小文字まで完全一致させる。
+
+### 2026-12-25 23:44 - 認可実装後のバックエンド全体チェックで見つかった設定・ルート・バリデーションの不備
+- **対象ファイル**: `backend/index.js`, `backend/routes/item.js`, `backend/routes/auth.js`
+- **起きたこと**: 認可機能の動作確認後のコードチェックで、今後のフロント連携や異常系リクエストで問題になる箇所が 3 点見つかった。
+- **原因**:
+  - `backend/index.js` が `app.use(cors())`（全許可・Cookie 非対応）のままで、React から Cookie 付きリクエスト（`credentials: "include"`）を送るとブラウザにブロックされる状態だった。
+  - `backend/routes/item.js` でパス指定なしの `itemRouter.use(requireAuth)` を使っており、`app.use(itemRouter)` がルート全体にかかっているため、存在しない URL や後ろに足すルートまで `401` で遮断される構成になっていた。
+  - `backend/routes/auth.js` の `POST /api/auth/login` に入力チェックがなく、`password` 未送信時などに `bcrypt.compare` が例外を出して 500 エラーになる状態だった。
+- **対処・学び**: Cookie 認証を使う CORS は `origin` を明示して `credentials: true` を設定する。ルーター単位の `use(requireAuth)` を使う場合は `itemRouter.use("/api/items", requireAuth)` のように対象パスを絞る。`login` でも `register` 同様に入力値の存在・型チェックを行う。
+
+### 2026-12-26 00:11 - `res.clearCookie` に未定義変数を直接引数で渡したことによる `ReferenceError`
+- **対象ファイル**: `backend/routes/auth.js`
+- **起きたこと**: ログアウト処理（`POST /api/auth/logout`）の修正チェック時に、実行すると `ReferenceError: httpOnly is not defined` で 500 エラーになる記述が見つかった。
+- **原因**: `res.clearCookie("token", httpOnly, secure, sameSite);` と、オブジェクトのプロパティではなく存在しない変数を第 2〜第 4 引数として渡していたため。
+- **対処・学び**: `res.clearCookie` の第 2 引数にはオプションのオブジェクト（`{ httpOnly, secure, sameSite }`）を 1 つ渡す。`const { maxAge, ...clearOptions } = COOKIE_OPTIONS;` のように分割代入で `maxAge` を除いたオブジェクトを作ると再利用しやすい。
+
 ## 第4段階：デプロイして公開する（Cloudflare Pages 活用）
 
 ## 第5段階（発展）：TypeScript で書き直す
