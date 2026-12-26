@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { InputArea } from './components/InputArea'
 import { ItemList } from './components/ItemList'
 import {getItems,addItem,deleteItem} from './api/itemApi.js'
-
+import { useAuth } from './context/AuthContext';
+import { LoginForm } from './components/LoginForm';
 
 
 
 const App = () => {
+  const { user, logout, loading } = useAuth();
     // ページ読み込み時にサーバーからデータを取得して表示　無いなら空の配列を返す
   const [items, setItems] = useState([]);
   const [inputName, setInputName] = useState('');
@@ -48,18 +50,35 @@ const App = () => {
   // }, [items]);
 
   useEffect(() =>{
+    if (!user) {
+      setItems([]);
+      return;
+    }
     const fetchItems =async()=>{
       const data = await getItems();
       setItems(data);
     };
     fetchItems()
-  },[]
+  },[user]
   );
+
+  if (loading) {
+      return <p>読み込み中...</p>;
+    }
+
+    if (!user) {
+    return <LoginForm />;
+  }
+
   return(
     <>
       <header>
           <h1>賞味期限管理アプリ</h1>
       </header>
+      <div className="userinfo">
+          <span>{user.user_name} さん</span>
+          <button onClick={logout}>ログアウト</button>
+      </div>
       {/* 入力エリア */}
       <main>
           <InputArea name={inputName} expirationDate={inputDate} onChangeItemName={onChangeItemName} onChangeDate={onChangeDate} onClick={onClickAdd}/>

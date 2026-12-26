@@ -10,6 +10,6 @@ export const addItem =  (item) => apiFetch("/api/items", {
 })
 
 //APIからアイテムを削除する関数
-export const deleteItem =  (id) =>apiFetch(`api/items/${id}`, {
+export const deleteItem =  (id) =>apiFetch(`/api/items/${id}`, {
     method: 'DELETE'
 });

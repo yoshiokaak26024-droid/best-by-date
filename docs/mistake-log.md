@@ -324,6 +324,16 @@
   - エラーメッセージ参照が `body.err` になっていた（バックエンドの返却キーは `body.error`）。
 - **対処・学び**: 関数の `{ ... }` の対応範囲とファイル名の大文字・小文字を一致させる。Cookie 認証の `fetch` には `credentials: "include"` を付け、ベース URL と結合するパスは先頭に `/` を入れる。`GET` と `POST` を使い分けるため共通 `fetch` に `method: "POST"` を固定しない。
 
+### 2026-12-27 01:15 - `App.jsx` の Hook より前の早期 `return`・`if (!user)` 抜け・`useEffect` 依存配列未対応と `itemApi.js` の先頭 `/` 抜け
+- **対象ファイル**: `my-react-app/src/App.jsx`, `my-react-app/src/api/itemApi.js`
+- **起きたこと**: ログイン画面の組み込み後、画面表示・一覧取得が正常に動作しなかった。
+- **原因**:
+  - `App.jsx` で `if (loading) { return ... }` を `useState` や `useEffect` より上に書いており、React の Hook のルール違反（`Rendered more hooks than during the previous render`）になっていた。
+  - `App.jsx` に `if (!user) { return <LoginForm />; }` が抜けており、未ログイン時（`user === null`）に `user.user_name` を参照してクラッシュしていた。
+  - `App.jsx` の `useEffect(..., [])` が未ログイン時にも `getItems()` を呼んで 401 になり、ログイン後に再取得されない状態だった。
+  - `itemApi.js` の `deleteItem` でパスが `` `api/items/${id}` `` となっており、先頭の `/` が抜けていた。
+- **対処・学び**: React の `useState` / `useEffect` などの Hook は、必ず `if (...) return ...` より上にすべて書く。未ログイン時の `if (!user) return <LoginForm />;` を入れ、アイテム取得の `useEffect` は `[user]` に依存させてログイン時のみ取得する。
+
 ## 第4段階：デプロイして公開する（Cloudflare Pages 活用）
 
 ## 第5段階（発展）：TypeScript で書き直す
