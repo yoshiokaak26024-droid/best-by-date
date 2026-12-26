@@ -312,6 +312,18 @@
 - **原因**: `res.clearCookie("token", httpOnly, secure, sameSite);` と、オブジェクトのプロパティではなく存在しない変数を第 2〜第 4 引数として渡していたため。
 - **対処・学び**: `res.clearCookie` の第 2 引数にはオプションのオブジェクト（`{ httpOnly, secure, sameSite }`）を 1 つ渡す。`const { maxAge, ...clearOptions } = COOKIE_OPTIONS;` のように分割代入で `maxAge` を除いたオブジェクトを作ると再利用しやすい。
 
+### 2026-12-26 23:31 - `AuthContext.jsx` の波括弧閉じ位置・大文字小文字ミスと `authapi.js` の `fetch` 設定不備
+- **対象ファイル**: `my-react-app/src/context/AuthContext.jsx`, `my-react-app/src/api/authapi.js`
+- **起きたこと**: フロントエンドの認証 API・Context 作成時のチェックで、構文エラーおよび通信が失敗する原因が複数見つかった。
+- **原因**:
+  - `AuthContext.jsx` で `AuthProvider` の閉じ波括弧 `}` が 23 行目に置かれており、`login`・`logout`・`return (...)` が関数の外に出て構文エラーになっていた。
+  - `AuthContext.jsx` の `import` 先が `"../api/authApi"` なのに対し、実ファイル名が小文字の `authapi.js` になっており Linux（WSL）上で不一致だった。
+  - `authapi.js` の `apiFetch` に `credentials: "include"` が抜けており、Cookie が送受信されない状態だった。
+  - `apiFetch` に `method: "POST"` がデフォルトで書かれており、`GET` であるべき `/api/auth/me` も `POST` 送信になる状態だった。
+  - 各パスの先頭に `/` が抜けており、`http://localhost:3000api/auth/...` のように URL が壊れる状態だった。
+  - エラーメッセージ参照が `body.err` になっていた（バックエンドの返却キーは `body.error`）。
+- **対処・学び**: 関数の `{ ... }` の対応範囲とファイル名の大文字・小文字を一致させる。Cookie 認証の `fetch` には `credentials: "include"` を付け、ベース URL と結合するパスは先頭に `/` を入れる。`GET` と `POST` を使い分けるため共通 `fetch` に `method: "POST"` を固定しない。
+
 ## 第4段階：デプロイして公開する（Cloudflare Pages 活用）
 
 ## 第5段階（発展）：TypeScript で書き直す
