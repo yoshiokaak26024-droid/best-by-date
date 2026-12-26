@@ -336,4 +336,10 @@
 
 ## 第4段階：デプロイして公開する（Cloudflare Pages 活用）
 
+### 2026-12-27 03:41 - `backend/package.json` の変更を `git push` し忘れたことによる Render デプロイ失敗（`Missing script: "start"`）
+- **対象ファイル**: `backend/package.json`
+- **起きたこと**: Render での初回デプロイ時に `npm error Missing script: "start"` で失敗した。
+- **原因**: `backend/package.json` に `"start": "node index.js"` を追加してローカルで `git commit` したものの、`git push` をしていなかったため、GitHub（`origin/main`）上に反映されていなかった。
+- **対処・学び**: Render などのクラウドデプロイは GitHub 上の最新コミットを参照するため、`git commit` のあとに必ず `git push` まで完了しているか `git status` で確認する。
+
 ## 第5段階（発展）：TypeScript で書き直す
