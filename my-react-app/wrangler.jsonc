@@ -1,7 +1,7 @@
 {
   "name": "best-by-date",
    "main": "./worker.js",
-  "compatibility_date": "2026-12-27",
+  "compatibility_date": "2026-12-26",
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS"
